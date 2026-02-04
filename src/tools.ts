@@ -196,11 +196,10 @@ export function registerSolanaTools() {
     solana_wallet: {
       description: 'Manage Solana wallet - create, check balance, get address',
       parameters: Type.Object({
-        action: Type.Union([
-          Type.Literal('create'),
-          Type.Literal('balance'),
-          Type.Literal('address')
-        ], { description: 'Action to perform' })
+        action: Type.String({ 
+          description: 'Action to perform: "create" (new wallet), "balance" (check SOL + tokens), or "address" (get public key)',
+          enum: ['create', 'balance', 'address']
+        })
       }),
       handler: async ({ action }: { action: 'create' | 'balance' | 'address' }) => {
         const walletPath = config.walletPath!;
@@ -316,8 +315,8 @@ export function registerSolanaTools() {
     solana_scan: {
       description: 'Scan for Solana trading opportunities',
       parameters: Type.Object({
-        chain: Type.Optional(Type.String({ description: 'Blockchain to scan (default: solana)' })),
-        maxResults: Type.Optional(Type.Number({ description: 'Maximum results to return (default: 5)' }))
+        chain: Type.String({ description: 'Blockchain to scan (default: solana)', default: 'solana' }),
+        maxResults: Type.Number({ description: 'Maximum results to return (default: 5)', default: 5 })
       }),
       handler: async ({ chain = 'solana', maxResults = 5 }: { 
         chain?: string; 
