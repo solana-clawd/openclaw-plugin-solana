@@ -4,9 +4,29 @@ Add Solana wallet capabilities to any OpenClaw agent with autonomous trading fea
 
 ## Installation
 
+### Option A: Install from npm
+
 ```bash
 openclaw plugins install @solana-clawd/solana-wallet
 ```
+
+### Option B: Install from GitHub (recommended if the npm package is unavailable)
+
+```bash
+git clone https://github.com/solana-clawd/openclaw-solana-plugins.git
+openclaw plugins install ./openclaw-solana-plugins
+```
+
+### Windows notes
+
+- On Windows, `~` expands using `%USERPROFILE%`.
+- You can override paths via environment variables:
+
+```bat
+set SOLANA_WALLET_PATH=%USERPROFILE%\.openclaw\workspace\solana-wallet.json
+set SOLANA_RPC_URL=https://api.mainnet-beta.solana.com
+```
+
 
 ## Features
 

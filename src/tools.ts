@@ -17,9 +17,13 @@ const DEFAULT_WALLET_PATH = '~/.openclaw/workspace/solana-wallet.json';
  */
 function getConfig(): PluginConfig {
   // In a real plugin, this would come from OpenClaw's config system
+  const home = process.env.HOME || process.env.USERPROFILE || '';
+  const walletPathRaw = process.env.SOLANA_WALLET_PATH || DEFAULT_WALLET_PATH;
+  const walletPath = walletPathRaw.startsWith('~') ? walletPathRaw.replace('~', home) : walletPathRaw;
+
   return {
     rpcUrl: process.env.SOLANA_RPC_URL || DEFAULT_RPC,
-    walletPath: process.env.SOLANA_WALLET_PATH || DEFAULT_WALLET_PATH.replace('~', process.env.HOME || ''),
+    walletPath,
     autoCreateWallet: process.env.SOLANA_AUTO_CREATE === 'true',
   };
 }
