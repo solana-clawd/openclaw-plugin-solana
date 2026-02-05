@@ -194,6 +194,7 @@ export function registerSolanaTools() {
   
   return {
     solana_wallet: {
+      name: 'solana_wallet',
       description: 'Manage Solana wallet - create, check balance, get address',
       parameters: Type.Object({
         action: Type.String({ 
@@ -256,6 +257,7 @@ export function registerSolanaTools() {
     },
     
     solana_swap: {
+      name: 'solana_swap',
       description: 'Execute a token swap on Solana via Jupiter',
       parameters: Type.Object({
         inputToken: Type.String({ description: 'Input token symbol or mint address (e.g., SOL, USDC)' }),
@@ -313,6 +315,7 @@ export function registerSolanaTools() {
     },
     
     solana_scan: {
+      name: 'solana_scan',
       description: 'Scan for Solana trading opportunities',
       parameters: Type.Object({
         chain: Type.String({ description: 'Blockchain to scan (default: solana)', default: 'solana' }),

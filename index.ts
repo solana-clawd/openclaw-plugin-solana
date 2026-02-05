@@ -59,6 +59,25 @@ export async function activate(openclaw: any) {
   const tools = registerSolanaTools();
   
   for (const [name, tool] of Object.entries(tools)) {
+    if (!tool) continue;
+    if (typeof (tool as any).name !== 'string') {
+      (tool as any).name = name;
+    }
+    // OpenClaw tool adapter expects an `execute` function with (toolCallId, params, signal, onUpdate).
+    if (typeof (tool as any).execute !== 'function' && typeof (tool as any).handler === 'function') {
+      (tool as any).execute = async (...args: any[]) => {
+        const params = args[1] ?? {};
+        const result = await (tool as any).handler(params);
+        if (result && typeof result === 'object' && Array.isArray((result as any).content)) {
+          return result;
+        }
+        const text = typeof result === 'string' ? result : JSON.stringify(result ?? {}, null, 2);
+        return {
+          content: [{ type: 'text', text }],
+          details: result ?? {},
+        };
+      };
+    }
     // OpenClaw plugin API expects registerTool(tool, opts)
     openclaw.registerTool(tool as any, { name });
   }
