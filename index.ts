@@ -1,9 +1,14 @@
 import { registerSolanaTools } from './src/tools';
 import { walletExists, createWallet, getAddress, getBalance } from './src/wallet';
-import * as path from 'path';
 
 const DEFAULT_WALLET_PATH = '~/.openclaw/workspace/solana-wallet.json';
 const DEFAULT_RPC = 'https://api.mainnet-beta.solana.com';
+
+function expandHome(p: string): string {
+  if (!p) return p;
+  const home = process.env.HOME || process.env.USERPROFILE || '';
+  return p.startsWith('~') ? p.replace('~', home) : p;
+}
 
 /**
  * Plugin initialization function
@@ -15,8 +20,7 @@ export async function activate(openclaw: any) {
   // Get plugin configuration
   const config = openclaw.config?.plugins?.['solana-wallet'] || {};
   const rpcUrl = config.rpcUrl || process.env.SOLANA_RPC_URL || DEFAULT_RPC;
-  const walletPath = (config.walletPath || process.env.SOLANA_WALLET_PATH || DEFAULT_WALLET_PATH)
-    .replace('~', process.env.HOME || '');
+  const walletPath = expandHome(config.walletPath || process.env.SOLANA_WALLET_PATH || DEFAULT_WALLET_PATH);
   const autoCreateWallet = config.autoCreateWallet || process.env.SOLANA_AUTO_CREATE === 'true';
   
   // Check wallet status on load
@@ -55,11 +59,32 @@ export async function activate(openclaw: any) {
   const tools = registerSolanaTools();
   
   for (const [name, tool] of Object.entries(tools)) {
-    openclaw.registerTool(name, tool);
+    if (!tool) continue;
+    if (typeof (tool as any).name !== 'string') {
+      (tool as any).name = name;
+    }
+    // OpenClaw tool adapter expects an `execute` function with (toolCallId, params, signal, onUpdate).
+    if (typeof (tool as any).execute !== 'function' && typeof (tool as any).handler === 'function') {
+      (tool as any).execute = async (...args: any[]) => {
+        const params = args[1] ?? {};
+        const result = await (tool as any).handler(params);
+        if (result && typeof result === 'object' && Array.isArray((result as any).content)) {
+          return result;
+        }
+        const text = typeof result === 'string' ? result : JSON.stringify(result ?? {}, null, 2);
+        return {
+          content: [{ type: 'text', text }],
+          details: result ?? {},
+        };
+      };
+    }
+    // OpenClaw plugin API expects registerTool(tool, opts)
+    openclaw.registerTool(tool as any, { name });
   }
   
-  // Register CLI command
-  openclaw.registerCommand('solana', {
+  // Register CLI command (OpenClaw plugin API expects an object with name)
+  openclaw.registerCommand({
+    name: 'solana',
     description: 'Show Solana wallet address and balance',
     handler: async () => {
       try {

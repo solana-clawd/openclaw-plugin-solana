@@ -17,9 +17,13 @@ const DEFAULT_WALLET_PATH = '~/.openclaw/workspace/solana-wallet.json';
  */
 function getConfig(): PluginConfig {
   // In a real plugin, this would come from OpenClaw's config system
+  const home = process.env.HOME || process.env.USERPROFILE || '';
+  const walletPathRaw = process.env.SOLANA_WALLET_PATH || DEFAULT_WALLET_PATH;
+  const walletPath = walletPathRaw.startsWith('~') ? walletPathRaw.replace('~', home) : walletPathRaw;
+
   return {
     rpcUrl: process.env.SOLANA_RPC_URL || DEFAULT_RPC,
-    walletPath: process.env.SOLANA_WALLET_PATH || DEFAULT_WALLET_PATH.replace('~', process.env.HOME || ''),
+    walletPath,
     autoCreateWallet: process.env.SOLANA_AUTO_CREATE === 'true',
   };
 }
@@ -190,13 +194,13 @@ export function registerSolanaTools() {
   
   return {
     solana_wallet: {
+      name: 'solana_wallet',
       description: 'Manage Solana wallet - create, check balance, get address',
       parameters: Type.Object({
-        action: Type.Union([
-          Type.Literal('create'),
-          Type.Literal('balance'),
-          Type.Literal('address')
-        ], { description: 'Action to perform' })
+        action: Type.String({ 
+          description: 'Action to perform: "create" (new wallet), "balance" (check SOL + tokens), or "address" (get public key)',
+          enum: ['create', 'balance', 'address']
+        })
       }),
       handler: async ({ action }: { action: 'create' | 'balance' | 'address' }) => {
         const walletPath = config.walletPath!;
@@ -253,6 +257,7 @@ export function registerSolanaTools() {
     },
     
     solana_swap: {
+      name: 'solana_swap',
       description: 'Execute a token swap on Solana via Jupiter',
       parameters: Type.Object({
         inputToken: Type.String({ description: 'Input token symbol or mint address (e.g., SOL, USDC)' }),
@@ -310,10 +315,11 @@ export function registerSolanaTools() {
     },
     
     solana_scan: {
+      name: 'solana_scan',
       description: 'Scan for Solana trading opportunities',
       parameters: Type.Object({
-        chain: Type.Optional(Type.String({ description: 'Blockchain to scan (default: solana)' })),
-        maxResults: Type.Optional(Type.Number({ description: 'Maximum results to return (default: 5)' }))
+        chain: Type.String({ description: 'Blockchain to scan (default: solana)', default: 'solana' }),
+        maxResults: Type.Number({ description: 'Maximum results to return (default: 5)', default: 5 })
       }),
       handler: async ({ chain = 'solana', maxResults = 5 }: { 
         chain?: string; 
